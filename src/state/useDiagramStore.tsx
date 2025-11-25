@@ -307,13 +307,13 @@ export function DiagramStoreProvider({
           if (next.isLocked) return
           if (next.type === EXPANDABLE_NODE_TYPE) return
           if (!expandedRef.current) return
-        const expandedShape = editor.getShape(expandedRef.current as TLShapeId)
-        if (!expandedShape) return
-        if ((expandedShape as any).props?.hue === undefined) {
-          editor.updateShapes([{ id: expandedShape.id, type: expandedShape.type, props: { hue: DEFAULT_HUE } }])
-        }
-        const expandedBounds = editor.getShapePageBounds(expandedShape)
-        if (!expandedBounds) return
+          const expandedShape = editor.getShape(expandedRef.current as TLShapeId)
+          if (!expandedShape) return
+          if ((expandedShape as any).props?.hue === undefined) {
+            editor.updateShapes([{ id: expandedShape.id, type: expandedShape.type, props: { hue: DEFAULT_HUE } }])
+          }
+          const expandedBounds = editor.getShapePageBounds(expandedShape)
+          if (!expandedBounds) return
 
           const shapeBounds = editor.getShapePageBounds(next.id)
           if (!shapeBounds) return
@@ -324,7 +324,6 @@ export function DiagramStoreProvider({
             shapeBounds.center.y <= expandedBounds.y + expandedBounds.height
 
           const isAlreadyChild = (next.meta as any)?.parentNodeId === expandedShape.id
-
           if (inside && !isAlreadyChild) {
             const clamped = clampShapeToBounds(
               {
@@ -351,6 +350,16 @@ export function DiagramStoreProvider({
                 x: clamped.x,
                 y: clamped.y,
                 meta: { ...next.meta, parentNodeId: expandedShape.id },
+              },
+            ])
+          } else if (!inside && isAlreadyChild) {
+            editor.updateShapes([
+              {
+                id: next.id,
+                type: next.type,
+                meta: { ...next.meta, parentNodeId: undefined, hiddenByParent: false },
+                opacity: next.opacity ?? 1,
+                isLocked: false,
               },
             ])
           }
