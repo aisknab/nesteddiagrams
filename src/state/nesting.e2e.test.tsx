@@ -577,6 +577,56 @@ describe("nested diagram creation flow", () => {
     expect((freeShape.meta as any)?.parentNodeId).toBeUndefined()
   })
 
+  it("detaches child when dragged outside expanded parent", () => {
+    const { editor, store } = createTestEditor()
+    const ctx = mountProvider(editor, store)
+    const parentId = createShapeId()
+    const childId = createShapeId()
+
+    editor.createShapes([
+      {
+        id: parentId,
+        type: "expandable-node",
+        x: 100,
+        y: 100,
+        props: {
+          w: 180,
+          h: 120,
+          collapsedWidth: 180,
+          collapsedHeight: 120,
+          expandedWidth: 300,
+          expandedHeight: 220,
+          title: "Parent",
+          isExpanded: false,
+        },
+      },
+    ])
+
+    act(() => ctx.expandNode(parentId))
+    act(() => {
+      editor.createShapes([
+        {
+          id: childId,
+          type: "frame",
+          x: 140,
+          y: 140,
+          meta: { parentNodeId: parentId },
+          props: { w: 80, h: 60, name: "Child", color: "black" },
+        },
+      ])
+    })
+    expect((editor.getShape(childId)?.meta as any)?.parentNodeId).toBe(parentId)
+
+    // Drag child far outside parent bounds
+    act(() => {
+      editor.updateShapes([{ id: childId, type: "frame", x: 500, y: 500 }])
+    })
+
+    expect((editor.getShape(childId)?.meta as any)?.parentNodeId).toBeNull()
+    expect(editor.getShape(childId)?.opacity).toBe(1)
+    expect(editor.getShape(childId)?.isLocked).toBe(false)
+  })
+
   it("collapsing a nested child does not collapse its ancestor", () => {
     const { editor, store } = createTestEditor()
     const ctx = mountProvider(editor, store)

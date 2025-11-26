@@ -303,7 +303,6 @@ export function DiagramStoreProvider({
         (prev, next, source) => {
           if (source !== "user") return
           if (isExpandingRef.current) return
-          if (skipAdoptionRef.current) return
           if (next.isLocked) return
           if (next.type === EXPANDABLE_NODE_TYPE) return
           if (!expandedRef.current) return
@@ -324,6 +323,10 @@ export function DiagramStoreProvider({
             shapeBounds.center.y <= expandedBounds.y + expandedBounds.height
 
           const isAlreadyChild = (next.meta as any)?.parentNodeId === expandedShape.id
+          if (skipAdoptionRef.current && inside && !isAlreadyChild) {
+            return
+          }
+
           if (inside && !isAlreadyChild) {
             const clamped = clampShapeToBounds(
               {
@@ -357,8 +360,8 @@ export function DiagramStoreProvider({
               {
                 id: next.id,
                 type: next.type,
-                meta: { ...next.meta, parentNodeId: undefined, hiddenByParent: false },
-                opacity: next.opacity ?? 1,
+                meta: { ...next.meta, parentNodeId: null, hiddenByParent: false },
+                opacity: 1,
                 isLocked: false,
               },
             ])
